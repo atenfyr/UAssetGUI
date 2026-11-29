@@ -646,12 +646,33 @@ namespace UAssetGUI
 
         public void LoadFileAt(string filePath, FileContainerForm parentContainerForm = null)
         {
-            UAGUtils.InvokeUI(() => LoadFileAtInternal(filePath, parentContainerForm));
+            const int maxAttempts = 3;
+            bool wasFileLocked = false;
+            for (int attempt = 1; attempt <= maxAttempts; attempt++)
+            {
+                if (wasFileLocked)
+                {
+                    // try again after a few milliseconds
+                    Thread.Sleep(500);
+                }
+
+                wasFileLocked = false;
+                UAGUtils.InvokeUI(() => LoadFileAtInternal(filePath, out wasFileLocked, parentContainerForm));
+
+                if (!wasFileLocked) break;
+            }
+
+            if (wasFileLocked)
+            {
+                MessageBox.Show(UAGConfig.GetString("Error.FileLocked"), DisplayVersion);
+            }
         }
 
         public DateTime LastLoadTimestamp = DateTime.UtcNow;
-        private void LoadFileAtInternal(string filePath, FileContainerForm parentContainerForm = null)
+        private void LoadFileAtInternal(string filePath, out bool wasFileLocked, FileContainerForm parentContainerForm = null)
         {
+            wasFileLocked = false;
+
             dataGridView1.Visible = true;
             byteView1.Visible = false;
             jsonView.Visible = false;
@@ -1003,8 +1024,15 @@ namespace UAssetGUI
 
                 switch (ex)
                 {
-                    case IOException _:
-                        MessageBox.Show(UAGConfig.GetString("Error.BadEngineVersion"), DisplayVersion);
+                    case IOException ioEx:
+                        if (ioEx.IsFileLocked())
+                        {
+                            wasFileLocked = true;
+                        }
+                        else
+                        {
+                            MessageBox.Show(UAGConfig.GetString("Error.BadEngineVersion"), DisplayVersion);
+                        }
                         break;
                     case FormatException formatEx:
                         MessageBox.Show(string.Format(UAGConfig.GetString("Error.Generic"), "\n" + formatEx.GetType() + ": " + formatEx.Message), DisplayVersion);

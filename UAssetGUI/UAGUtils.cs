@@ -46,6 +46,21 @@ namespace UAssetGUI
             return null;
         }
 
+        public static bool IsFileLocked(this IOException ex)
+        {
+            if (ex == null) return false;
+
+            if (OperatingSystem.IsWindows())
+            {
+                uint winErrCode = (uint)ex.HResult & 0xFFFF;
+                return winErrCode == 0x20 || winErrCode == 0x21;
+            }
+            else
+            {
+                return false;
+            }
+        }
+
         public static ContextMenuStrip MergeContextMenus(ContextMenuStrip one, ContextMenuStrip two)
         {
             if (one == null) return two;

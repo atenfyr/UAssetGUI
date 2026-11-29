@@ -183,6 +183,7 @@
   "Error.AttemptToOpenZenUE4": "Failed to open this file! UE4 Zen Loader assets cannot be loaded directly into UAssetGUI. You could try to instead open the corresponding .utoc container file in UAssetGUI. You could also execute retoc directly from the command line.\n\nWould you like to open the GitHub page for retoc?",
   "Error.AttemptToOpenUnknown": "Failed to open this file! The file format is not recognized.",
   "Error.BadEngineVersion": "Failed to open this file! Please make sure the specified engine version is correct.",
+  "Error.FileLocked": "Failed to open this file! This file is locked by another process. Please close any other programs that may be using this file and try again.",
   "Error.NoEngineVersion": "Please specify an engine version using the dropdown at the upper-right corner of this window before opening an unversioned asset.",
   "Error.FailedToSave": "Failed to save! {0}",
   "Error.FailedToSaveJSONBackup": "Failed to save JSON backup! {0}",

@@ -1,4 +1,4 @@
-﻿
+
 namespace UAssetGUI
 {
     partial class FindForm
@@ -40,6 +40,7 @@ namespace UAssetGUI
             useRegexCheckBox = new System.Windows.Forms.CheckBox();
             caseSensitiveCheckBox = new System.Windows.Forms.CheckBox();
             progressBar1 = new System.Windows.Forms.ProgressBar();
+            label1 = new System.Windows.Forms.Label();
             searchDirectionGroupBox.SuspendLayout();
             optionsGroupBox.SuspendLayout();
             SuspendLayout();
@@ -50,7 +51,7 @@ namespace UAssetGUI
             closeButton.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             closeButton.Font = new System.Drawing.Font("Arial", 8F, System.Drawing.FontStyle.Bold);
             closeButton.ForeColor = System.Drawing.SystemColors.ControlText;
-            closeButton.Location = new System.Drawing.Point(261, 143);
+            closeButton.Location = new System.Drawing.Point(261, 159);
             closeButton.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
             closeButton.Name = "closeButton";
             closeButton.Size = new System.Drawing.Size(88, 30);
@@ -83,7 +84,7 @@ namespace UAssetGUI
             nextButton.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             nextButton.Font = new System.Drawing.Font("Arial", 8F, System.Drawing.FontStyle.Bold);
             nextButton.ForeColor = System.Drawing.SystemColors.ControlText;
-            nextButton.Location = new System.Drawing.Point(167, 143);
+            nextButton.Location = new System.Drawing.Point(167, 159);
             nextButton.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
             nextButton.Name = "nextButton";
             nextButton.Size = new System.Drawing.Size(88, 30);
@@ -166,17 +167,29 @@ namespace UAssetGUI
             // 
             // progressBar1
             // 
-            progressBar1.Location = new System.Drawing.Point(18, 145);
+            progressBar1.Location = new System.Drawing.Point(18, 160);
             progressBar1.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
             progressBar1.Name = "progressBar1";
             progressBar1.Size = new System.Drawing.Size(133, 27);
             progressBar1.TabIndex = 13;
             // 
+            // label1
+            // 
+            label1.Anchor = System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right;
+            label1.Location = new System.Drawing.Point(18, 126);
+            label1.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
+            label1.Name = "label1";
+            label1.Size = new System.Drawing.Size(332, 30);
+            label1.TabIndex = 14;
+            label1.Text = "(Warning: Searching may cause rapid flashing lights!)";
+            label1.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            // 
             // FindForm
             // 
             AutoScaleDimensions = new System.Drawing.SizeF(7F, 15F);
             AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            ClientSize = new System.Drawing.Size(363, 187);
+            ClientSize = new System.Drawing.Size(363, 203);
+            Controls.Add(label1);
             Controls.Add(progressBar1);
             Controls.Add(optionsGroupBox);
             Controls.Add(searchDirectionGroupBox);
@@ -211,5 +224,6 @@ namespace UAssetGUI
         private System.Windows.Forms.CheckBox useRegexCheckBox;
         private System.Windows.Forms.CheckBox caseSensitiveCheckBox;
         private System.Windows.Forms.ProgressBar progressBar1;
+        private System.Windows.Forms.Label label1;
     }
 }

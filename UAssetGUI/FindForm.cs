@@ -86,6 +86,10 @@ namespace UAssetGUI
 
         private void PerformSearch(CancellationToken cancelToken)
         {
+            // this method simply searches through GUI elements
+            // this is obviously a bad solution, and is quite slow
+            // ideally would search through the underlying data structures directly instead
+
             bool foundSomething = false; bool wasCanceled = false; TreeNode originalNode = null; TreeNode examiningNode = null; int minRow = -1;
 
             ISet<TreeNode> previouslyExpandedNodes = new HashSet<TreeNode>();
@@ -128,6 +132,9 @@ namespace UAssetGUI
                                 BaseForm.tableEditor.FillOutSubnodes(ptn, false);
                             }
                         }
+
+                        // if binary, then skip this one to avoid flashing
+                        if (examiningNode is PointingTreeNode ptn2 && (ptn2.Type == PointingTreeNodeType.ByteArray || ptn2.Type == PointingTreeNodeType.KismetByteArray)) examiningNode = UAGFindUtils.GetNextNode(examiningNode, CurrentSearchDirection, previouslyExpandedNodes, BaseForm.tableEditor);
 
                         BaseForm.treeView1.SelectedNode = examiningNode;
                         BaseForm.UpdateModeFromSelectedNode(examiningNode);

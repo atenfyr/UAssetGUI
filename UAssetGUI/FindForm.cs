@@ -124,6 +124,14 @@ namespace UAssetGUI
 
                     UAGUtils.InvokeUI(() =>
                     {
+                        // if binary, then skip this one to avoid flashing
+                        while (examiningNode != null && examiningNode is PointingTreeNode && (((PointingTreeNode)examiningNode).Type == PointingTreeNodeType.ByteArray || ((PointingTreeNode)examiningNode).Type == PointingTreeNodeType.KismetByteArray))
+                        {
+                            if (progressBar1.Value < progressBar1.Maximum) progressBar1.Value++;
+                            examiningNode = UAGFindUtils.GetNextNode(examiningNode, CurrentSearchDirection, previouslyExpandedNodes, BaseForm.tableEditor);
+                        }
+                        if (examiningNode == null) return;
+
                         // if dynamic tree, expand
                         if (examiningNode is PointingTreeNode ptn)
                         {
@@ -132,9 +140,6 @@ namespace UAssetGUI
                                 BaseForm.tableEditor.FillOutSubnodes(ptn, false);
                             }
                         }
-
-                        // if binary, then skip this one to avoid flashing
-                        if (examiningNode is PointingTreeNode ptn2 && (ptn2.Type == PointingTreeNodeType.ByteArray || ptn2.Type == PointingTreeNodeType.KismetByteArray)) examiningNode = UAGFindUtils.GetNextNode(examiningNode, CurrentSearchDirection, previouslyExpandedNodes, BaseForm.tableEditor);
 
                         BaseForm.treeView1.SelectedNode = examiningNode;
                         BaseForm.UpdateModeFromSelectedNode(examiningNode);

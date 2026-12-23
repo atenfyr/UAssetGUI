@@ -4,10 +4,12 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using System.Text;
 using System.Windows.Forms;
 using UAssetAPI;
+using UAssetAPI.PropertyTypes.Objects;
 using UAssetAPI.UnrealTypes;
 
 namespace UAssetGUI
@@ -20,6 +22,58 @@ namespace UAssetGUI
             get
             {
                 return "UAssetGUI v" + UAGUtils._displayVersion;
+            }
+        }
+
+        internal static void InitDisplayVersion()
+        {
+            Assembly assembly = Assembly.GetExecutingAssembly();
+
+            UAGUtils._displayVersion = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>().InformationalVersion;
+
+            // version suffix based on nature of the build
+#if RELEASEX
+            UAGUtils._displayVersion += "x";
+#elif DEBUG || DEBUGVERBOSE || DEBUGTRACING
+            UAGUtils._displayVersion += "d";
+#endif
+
+            string gitVersionGUI = string.Empty;
+            using (Stream stream = assembly.GetManifestResourceStream("UAssetGUI.git_commit.txt"))
+            {
+                if (stream != null)
+                {
+                    using (StreamReader reader = new StreamReader(stream))
+                    {
+                        if (reader != null) gitVersionGUI = reader.ReadToEnd().Trim();
+                    }
+                }
+            }
+
+            if (!gitVersionGUI.All("0123456789abcdef".Contains)) gitVersionGUI = string.Empty;
+
+            string gitVersionAPI = string.Empty;
+            using (Stream stream = typeof(PropertyData).Assembly.GetManifestResourceStream("UAssetAPI.git_commit.txt"))
+            {
+                if (stream != null)
+                {
+                    using (StreamReader reader = new StreamReader(stream))
+                    {
+                        if (reader != null) gitVersionAPI = reader.ReadToEnd().Trim();
+                    }
+                }
+            }
+
+            if (!gitVersionAPI.All("0123456789abcdef".Contains)) gitVersionAPI = string.Empty;
+
+            if (!string.IsNullOrEmpty(gitVersionGUI))
+            {
+                UAGUtils._displayVersion += " (" + gitVersionGUI;
+                if (!string.IsNullOrEmpty(gitVersionAPI))
+                {
+                    UAGUtils._displayVersion += " - " + gitVersionAPI;
+                }
+                UAGUtils._displayVersion += ")";
             }
         }
 

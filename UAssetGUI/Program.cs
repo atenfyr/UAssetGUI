@@ -21,6 +21,34 @@ namespace UAssetGUI
         [DllImport("user32.dll")]
         private static extern bool SetProcessDPIAware();
 
+        [DllImport("kernel32.dll")]
+        private static extern bool AttachConsole(int dwProcessId);
+
+        private const int STD_OUTPUT_HANDLE = -11;
+        private const uint FILE_TYPE_UNKNOWN = 0x0000;
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern IntPtr GetStdHandle(int nStdHandle);
+
+        [DllImport("kernel32.dll")]
+        private static extern uint GetFileType(IntPtr hFile);
+
+        internal static bool IsOutputRedirected() // false = GUI, true = file/pipe/console
+        {
+            if (!Console.IsOutputRedirected) return false;
+
+            IntPtr stdOutHandle = GetStdHandle(STD_OUTPUT_HANDLE);
+            if (stdOutHandle == IntPtr.Zero || stdOutHandle == new IntPtr(-1)) return false;
+
+            uint fileType = GetFileType(stdOutHandle);
+            return fileType != FILE_TYPE_UNKNOWN;
+        }
+
+        internal static void AttachConsoleToParent()
+        {
+            if (!IsOutputRedirected()) AttachConsole(-1);
+        }
+
         internal static string ExtractCompressedResource(string resourceName, string outPath, Assembly targetAsm = null)
         {
             using (var stream = (targetAsm ?? typeof(Program).Assembly).GetManifestResourceStream(resourceName))
@@ -165,79 +193,111 @@ namespace UAssetGUI
 
                     switch (args[1].ToLowerInvariant())
                     {
-                        // tojson <source> <destination> <engine version> [mappings name]
+                        // tojson <source> <destination> <engine version> [mappings name or path]
                         // UAssetGUI tojson A.umap B.json 4.23 C:\Outriders.usmap
                         case "tojson":
-                            if (args.Count < 5) break;
-                            if (args.Count >= 6)
+                            AttachConsoleToParent();
+
+                            try
                             {
-                                string mappingsTarget = args[5];
-
-                                UAGConfig.LoadMappings();
-                                bool loadedMappings = UAGConfig.TryGetMappings(args[5], out selectedMappings);
-
-                                if (!loadedMappings)
+                                if (args.Count < 5)
                                 {
-                                    try
-                                    {
-                                        selectedMappings = new Usmap(mappingsTarget);
-                                    }
-                                    catch { }
+                                    Console.WriteLine("Usage: UAssetGUI tojson <source> <destination> <engine version> [mappings name or path]");
+                                    return;
                                 }
-                            }
+                                if (args.Count >= 6)
+                                {
+                                    string mappingsTarget = args[5];
 
-                            EngineVersion selectedVer = EngineVersion.UNKNOWN;
-                            if (int.TryParse(args[4], out int selectedVerRaw))
-                            {
-                                selectedVer = EngineVersion.VER_UE4_0 + selectedVerRaw;
-                            }
-                            else if (args[4].Contains('.'))
-                            {
-                                Enum.TryParse("VER_UE" + args[4].Replace('.', '_'), out selectedVer);
-                            }
-                            else
-                            {
-                                Enum.TryParse(args[4], out selectedVer);
-                            }
+                                    UAGConfig.LoadMappings();
+                                    bool loadedMappings = UAGConfig.TryGetMappings(args[5], out selectedMappings);
 
-                            string jsonSerializedAsset = new UAsset(args[2], selectedVer, selectedMappings).SerializeJson(Newtonsoft.Json.Formatting.Indented);
-                            File.WriteAllText(args[3], jsonSerializedAsset);
+                                    if (!loadedMappings)
+                                    {
+                                        try
+                                        {
+                                            selectedMappings = new Usmap(mappingsTarget);
+                                        }
+                                        catch { }
+                                    }
+                                }
+
+                                EngineVersion selectedVer = EngineVersion.UNKNOWN;
+                                if (int.TryParse(args[4], out int selectedVerRaw))
+                                {
+                                    selectedVer = EngineVersion.VER_UE4_0 + selectedVerRaw;
+                                }
+                                else if (args[4].Contains('.'))
+                                {
+                                    Enum.TryParse("VER_UE" + args[4].Replace('.', '_'), out selectedVer);
+                                }
+                                else
+                                {
+                                    Enum.TryParse(args[4], out selectedVer);
+                                }
+
+                                string jsonSerializedAsset = new UAsset(args[2], selectedVer, selectedMappings).SerializeJson(Newtonsoft.Json.Formatting.Indented);
+                                File.WriteAllText(args[3], jsonSerializedAsset);
+                            }
+                            catch (Exception ex)
+                            {
+                                Console.Error.WriteLine(ex);
+                            }
                             return;
-                        // fromjson <source> <destination> [mappings name]
+                        // fromjson <source> <destination> [mappings name or path]
                         // UAssetGUI fromjson B.json A.umap Outriders
                         case "fromjson":
-                            UAGConfig.LoadMappings();
+                            AttachConsoleToParent();
 
-                            if (args.Count < 4) break;
-                            if (args.Count >= 5)
+                            try
                             {
-                                string mappingsTarget = args[4];
-
                                 UAGConfig.LoadMappings();
-                                bool loadedMappings = UAGConfig.TryGetMappings(args[4], out selectedMappings);
 
-                                if (!loadedMappings)
+                                if (args.Count < 4)
                                 {
-                                    try
+                                    Console.WriteLine("Usage: UAssetGUI fromjson <source> <destination> [mappings name or path]");
+                                    return;
+                                }
+                                if (args.Count >= 5)
+                                {
+                                    string mappingsTarget = args[4];
+
+                                    UAGConfig.LoadMappings();
+                                    bool loadedMappings = UAGConfig.TryGetMappings(args[4], out selectedMappings);
+
+                                    if (!loadedMappings)
                                     {
-                                        selectedMappings = new Usmap(mappingsTarget);
+                                        try
+                                        {
+                                            selectedMappings = new Usmap(mappingsTarget);
+                                        }
+                                        catch { }
                                     }
-                                    catch { }
+                                }
+
+                                UAsset jsonDeserializedAsset = null;
+                                using (var sr = new FileStream(args[2], FileMode.Open))
+                                {
+                                    jsonDeserializedAsset = UAsset.DeserializeJson(sr);
+                                }
+
+                                if (jsonDeserializedAsset != null)
+                                {
+                                    jsonDeserializedAsset.Mappings = selectedMappings;
+                                    jsonDeserializedAsset.FilePath = args[2];
+                                    jsonDeserializedAsset.Write(args[3]);
                                 }
                             }
-
-                            UAsset jsonDeserializedAsset = null;
-                            using (var sr = new FileStream(args[2], FileMode.Open))
+                            catch (Exception ex)
                             {
-                                jsonDeserializedAsset = UAsset.DeserializeJson(sr);
+                                Console.Error.WriteLine(ex);
                             }
 
-                            if (jsonDeserializedAsset != null)
-                            {
-                                jsonDeserializedAsset.Mappings = selectedMappings;
-                                jsonDeserializedAsset.FilePath = args[2];
-                                jsonDeserializedAsset.Write(args[3]);
-                            }
+                            return;
+                        case "version":
+                            AttachConsoleToParent();
+                            UAGUtils.InitDisplayVersion();
+                            Console.WriteLine(UAGUtils.DisplayVersion);
                             return;
                     }
                 }

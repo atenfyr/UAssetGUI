@@ -346,6 +346,7 @@ namespace UAssetGUI
             "5.6",
             "5.7",
             "5.8",
+            "5.9",
         };
 
         private EngineVersion[] versionOptionsValues = new EngineVersion[]
@@ -389,6 +390,7 @@ namespace UAssetGUI
             EngineVersion.VER_UE5_6,
             EngineVersion.VER_UE5_7,
             EngineVersion.VER_UE5_8,
+            EngineVersion.VER_UE5_9,
         };
 
         public static readonly string GitHubRepo = "atenfyr/UAssetGUI";

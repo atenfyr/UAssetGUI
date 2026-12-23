@@ -32,6 +32,7 @@
   "Table.Imports.OuterIndex": "OuterIndex",
   "Table.Imports.ObjectName": "ObjectName",
   "Table.Imports.bImportOptional": "bImportOptional",
+  "Table.Imports.PackageName": "PackageName",
   "Table.DependsMap.ExportIndex": "Export Index",
   "Table.DataResources.Index": "Index",
   "Table.DataResources.DuplicateSerialOffset": "DuplicateSerialOffset",

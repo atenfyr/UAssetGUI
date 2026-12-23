@@ -1238,7 +1238,8 @@ namespace UAssetGUI
             {
                 DataGridViewColumn dgc = new DataGridViewTextBoxColumn
                 {
-                    HeaderText = ourColumns[i]
+                    HeaderText = ourColumns[i],
+                    Tag = ourColumns[i]
                 };
 
                 dgc.AutoSizeMode = DataGridViewAutoSizeColumnMode.AllCells;
@@ -1371,12 +1372,25 @@ namespace UAssetGUI
                     }
                     break;
                 case TableHandlerMode.Imports:
-                    AddColumns(new string[] { UAGConfig.GetString("Table.Imports.ClassPackage"), UAGConfig.GetString("Table.Imports.ClassName"), UAGConfig.GetString("Table.Imports.OuterIndex"), UAGConfig.GetString("Table.Imports.ObjectName"), UAGConfig.GetString("Table.Imports.bImportOptional"), "" });
-
-                    for (int num = 0; num < asset.Imports.Count; num++)
+                    if (asset.Imports.Count > 0 && asset.Imports[0].PackageName == null)
                     {
-                        dataGridView1.Rows.Add(asset.Imports[num].ClassPackage.ToString(), asset.Imports[num].ClassName.ToString(), asset.Imports[num].OuterIndex.Index, asset.Imports[num].ObjectName.ToString(), asset.Imports[num].bImportOptional);
-                        dataGridView1.Rows[num].HeaderCell.Value = Convert.ToString(FPackageIndex.FromImport(num));
+                        AddColumns(new string[] { UAGConfig.GetString("Table.Imports.ClassPackage"), UAGConfig.GetString("Table.Imports.ClassName"), UAGConfig.GetString("Table.Imports.OuterIndex"), UAGConfig.GetString("Table.Imports.ObjectName"), UAGConfig.GetString("Table.Imports.bImportOptional"), "" });
+
+                        for (int num = 0; num < asset.Imports.Count; num++)
+                        {
+                            dataGridView1.Rows.Add(asset.Imports[num].ClassPackage.ToString(), asset.Imports[num].ClassName.ToString(), asset.Imports[num].OuterIndex.Index, asset.Imports[num].ObjectName.ToString(), asset.Imports[num].bImportOptional);
+                            dataGridView1.Rows[num].HeaderCell.Value = Convert.ToString(FPackageIndex.FromImport(num));
+                        }
+                    }
+                    else
+                    {
+                        AddColumns(new string[] { UAGConfig.GetString("Table.Imports.ClassPackage"), UAGConfig.GetString("Table.Imports.ClassName"), UAGConfig.GetString("Table.Imports.OuterIndex"), UAGConfig.GetString("Table.Imports.ObjectName"), UAGConfig.GetString("Table.Imports.PackageName"), UAGConfig.GetString("Table.Imports.bImportOptional"), "" });
+
+                        for (int num = 0; num < asset.Imports.Count; num++)
+                        {
+                            dataGridView1.Rows.Add(asset.Imports[num].ClassPackage.ToString(), asset.Imports[num].ClassName.ToString(), asset.Imports[num].OuterIndex.Index, asset.Imports[num].ObjectName.ToString(), asset.Imports[num].PackageName?.ToString() ?? FString.NullCase, asset.Imports[num].bImportOptional);
+                            dataGridView1.Rows[num].HeaderCell.Value = Convert.ToString(FPackageIndex.FromImport(num));
+                        }
                     }
                     break;
                 case TableHandlerMode.ExportInformation:
@@ -2213,13 +2227,24 @@ namespace UAssetGUI
                     break;
                 case TableHandlerMode.Imports:
                     asset.Imports = new List<Import>();
+                    bool hasPackageName = dataGridView1.Columns.Cast<DataGridViewColumn>().Select(x => x.Tag as string).Contains(UAGConfig.GetString("Table.Imports.PackageName"));
                     foreach (DataGridViewRow row in dataGridView1.Rows)
                     {
                         object val1 = row.Cells[0].Value;
                         object val2 = row.Cells[1].Value;
                         object val3 = row.Cells[2].Value;
                         object val4 = row.Cells[3].Value;
-                        object val5 = row.Cells[4].Value;
+                        object val5, val6;
+                        if (hasPackageName)
+                        {
+                            val5 = row.Cells[5].Value;
+                            val6 = row.Cells[4].Value;
+                        }
+                        else
+                        {
+                            val5 = row.Cells[4].Value;
+                            val6 = null;
+                        }
 
                         bool realVal5 = false;
                         if (val5 is bool) realVal5 = (bool)val5;
@@ -2249,7 +2274,10 @@ namespace UAssetGUI
                         asset.AddNameReference(parsedVal1.Value);
                         asset.AddNameReference(parsedVal2.Value);
                         asset.AddNameReference(parsedVal4.Value);
-                        Import newLink = new Import(parsedVal1, parsedVal2, new FPackageIndex(realVal3), parsedVal4, realVal5);
+                        Import newLink = new Import(parsedVal1, parsedVal2, new FPackageIndex(realVal3), parsedVal4, realVal5)
+                        {
+                            PackageName = (val6 != null && val6 is string v && v != FString.NullCase) ? FName.FromString(asset, v) : null
+                        };
                         asset.Imports.Add(newLink);
                     }
                     break;

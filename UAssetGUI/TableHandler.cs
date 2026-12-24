@@ -465,7 +465,7 @@ namespace UAssetGUI
                 case "OptionalProperty":
                     {
                         var opt = (OptionalPropertyData)me;
-                        
+
                         var optNode = new PointingTreeNode(opt.Name.Value.Value + " (" + (opt.Value != null ? 1 : 0) + ")", opt, 0, exportNum);
                         ourNode.Nodes.Add(optNode);
 

@@ -1370,7 +1370,7 @@ namespace UAssetGUI
             else
             {
                 bool openSuccess = true;
-                
+
                 try
                 {
                     new Process

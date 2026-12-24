@@ -218,7 +218,7 @@ namespace UAssetGUI
                 return finalPath;
             }
 
-            return item.SaveFileToTemp(interopType, out _,ExtractedFolder, stream2, reader2);
+            return item.SaveFileToTemp(interopType, out _, ExtractedFolder, stream2, reader2);
         }
 
         public static bool TryGetMappings(string name, out Usmap mappings)

@@ -1264,7 +1264,7 @@ namespace UAssetGUI
         public DirectoryTreeItem Parent;
         public IDictionary<string, DirectoryTreeItem> Children;
 
-        public string SaveFileToTemp(InteropType interopType, string outputPathDirectory = null, FileStream stream2 = null, PakReader reader2 = null)
+        public string SaveFileToTemp(InteropType interopType, out string errorText, string outputPathDirectory = null, FileStream stream2 = null, PakReader reader2 = null)
         {
             outputPathDirectory = outputPathDirectory ?? Path.Combine(FileContainerForm.ReadOnlyTempPath, Path.GetFileNameWithoutExtension(ParentForm.CurrentContainerPath));
 
@@ -1278,6 +1278,7 @@ namespace UAssetGUI
                 File.Copy(FixedPathOnDisk, outputPath1, true);
                 try { File.Copy(Path.ChangeExtension(FixedPathOnDisk, ".uexp"), outputPath2, true); } catch { }
                 try { File.Copy(Path.ChangeExtension(FixedPathOnDisk, ".ubulk"), outputPath3, true); } catch { }
+                errorText = null;
                 return outputPath1;
             }
 
@@ -1299,6 +1300,7 @@ namespace UAssetGUI
                                 }
                                 else
                                 {
+                                    errorText = "File not found: " + FullPath.Substring(Prefix?.Length ?? 0);
                                     return null;
                                 }
 
@@ -1320,6 +1322,7 @@ namespace UAssetGUI
                             }
                             else
                             {
+                                errorText = "File not found: " + FullPath.Substring(Prefix?.Length ?? 0);
                                 return null;
                             }
 
@@ -1333,7 +1336,7 @@ namespace UAssetGUI
                 case InteropType.Retoc:
                     string targetPath = FullPath.Substring(Prefix?.Length ?? 0);
                     string origPathPrefix = Path.Combine(FileContainerForm.RetocTempPath, "RetocFiles");
-                    bool retocSuccess = FileContainerForm.SendCommandToRetoc($"{FileContainerForm.RetocExtraCommands ?? string.Empty} to-legacy --filter \"{targetPath}\" \"{Path.GetDirectoryName(ParentForm.CurrentContainerPath)}\" \"{origPathPrefix}\"", out _, out _);
+                    bool retocSuccess = FileContainerForm.SendCommandToRetoc($"{FileContainerForm.RetocExtraCommands ?? string.Empty} to-legacy --filter \"{targetPath}\" \"{Path.GetDirectoryName(ParentForm.CurrentContainerPath)}\" \"{origPathPrefix}\"", out _, out errorText);
                     if (!retocSuccess) return null;
 
                     string origPath1 = Path.Combine(origPathPrefix, targetPath);
@@ -1344,15 +1347,17 @@ namespace UAssetGUI
                     break;
             }
 
+            errorText = null;
             return outputPath1;
         }
 
         public void OpenFile()
         {
-            string outputPath = FixedPathOnDisk != null ? FixedPathOnDisk : this.SaveFileToTemp(this.ParentForm.InteropType);
+            string errorText = null;
+            string outputPath = FixedPathOnDisk != null ? FixedPathOnDisk : this.SaveFileToTemp(this.ParentForm.InteropType, out errorText);
             if (outputPath == null)
             {
-                MessageBox.Show(string.Format(UAGConfig.GetString("Error.Generic"), string.Empty), this.ParentForm.BaseForm.DisplayVersion);
+                MessageBox.Show(string.Format(UAGConfig.GetString("Error.Generic"), errorText ?? string.Empty), this.ParentForm.BaseForm.DisplayVersion);
                 return;
             }
 

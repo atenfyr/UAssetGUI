@@ -192,7 +192,7 @@ namespace UAssetGUI
             if (newPath == null) newPath = item.FullPath;
             newPath = newPath.Replace('/', Path.DirectorySeparatorChar);
 
-            string outputPath = item.SaveFileToTemp(interopType);
+            string outputPath = item.SaveFileToTemp(interopType, out _);
             var finalPath = DifferentStagingPerPak ? Path.Combine(StagingFolder, Path.GetFileNameWithoutExtension(item.ParentForm.CurrentContainerPath), newPath) : Path.Combine(StagingFolder, newPath);
             if (outputPath == null || finalPath == null) return;
             try { Directory.CreateDirectory(Path.GetDirectoryName(finalPath)); } catch { return; } // fail silently if cant make the directory we need
@@ -218,7 +218,7 @@ namespace UAssetGUI
                 return finalPath;
             }
 
-            return item.SaveFileToTemp(interopType, ExtractedFolder, stream2, reader2);
+            return item.SaveFileToTemp(interopType, out _,ExtractedFolder, stream2, reader2);
         }
 
         public static bool TryGetMappings(string name, out Usmap mappings)

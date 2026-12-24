@@ -794,7 +794,7 @@ namespace UAssetGUI
                                 {
                                     if (otherAsset == null) continue;
                                     DirectoryTreeItem targetItem = parentContainerForm.GetFromPackageName(parentContainerForm.loadTreeView, otherAsset.ToString());
-                                    targetItem?.SaveFileToTemp(parentContainerForm.InteropType);
+                                    targetItem?.SaveFileToTemp(parentContainerForm.InteropType, out _);
                                 }
                             }
 

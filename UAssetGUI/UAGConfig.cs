@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Threading;
 using System.Windows.Forms;
 using UAssetAPI;
 using UAssetAPI.UnrealTypes;
@@ -72,6 +73,14 @@ namespace UAssetGUI
         }
     }
 
+    public enum LogLevel
+    {
+        Debug,
+        Info,
+        Warning,
+        Error
+    }
+
     public static class UAGConfig
     {
         public static UAGConfigData Data;
@@ -97,6 +106,40 @@ namespace UAssetGUI
         internal static bool DifferentStagingPerPak = false;
 
         public static readonly string[] ValidMappingsExtensions = [".usmap", ".jmap", ".jmap.gz"]; // must include dot prefix
+
+        private static bool isFirstLog = true;
+        private static long fileSize = 0;
+        private static readonly Lock _logToDiskLock = new();
+        public static void LogToDisk(string text, LogLevel logLevel)
+        {
+            lock (_logToDiskLock)
+            {
+#if !DEBUG && !DEBUGVERBOSE && !DEBUGTRACING
+                if (logLevel == LogLevel.Debug) return;
+#endif
+
+                string outPath = Path.Combine(ConfigFolder, "UAssetGUI.log");
+
+                if (isFirstLog)
+                {
+                    string startingText = "[" + DateTime.Now.ToString() + "] [" + LogLevel.Info.ToString().ToUpperInvariant() + "] Hello, world!\n";
+                    File.WriteAllText(outPath, startingText);
+                    fileSize = startingText.Length;
+                    isFirstLog = false;
+                }
+
+                if (fileSize > 1024 * 1024 * 20) // 20 MiB
+                {
+                    string startingText = "[" + DateTime.Now.ToString() + "] [" + LogLevel.Warning.ToString().ToUpperInvariant() + "] Log file cleared due to size limit\n";
+                    File.WriteAllText(outPath, startingText);
+                    fileSize = startingText.Length;
+                }
+
+                string logText = "[" + DateTime.Now.ToString() + "] [" + logLevel.ToString().ToUpperInvariant() + "] " + text + "\n";
+                File.AppendAllText(outPath, logText);
+                fileSize += logText.Length;
+            }
+        }
 
         /// <summary>
         /// Load the list of mappings from disk.
@@ -227,11 +270,13 @@ namespace UAssetGUI
             {
                 try
                 {
+                    UAGConfig.LogToDisk("Parsing mappings: " + name, LogLevel.Info);
                     mappings = new Usmap(value);
                     return true;
                 }
-                catch
+                catch (Exception ex)
                 {
+                    UAGConfig.LogToDisk(ex.ToString(), LogLevel.Error);
                     UAGUtils.InvokeUI(() =>
                     {
                         MessageBox.Show("Failed to parse mappings: " + name, "Notice");

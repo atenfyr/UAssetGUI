@@ -324,6 +324,7 @@ namespace UAssetGUI
                     }
                     catch (Exception ex)
                     {
+                        try { UAGConfig.LogToDisk(ex.ToString(), LogLevel.Error); } catch { }
                         Clipboard.SetText(ex.ToString());
                     }
                 }
@@ -336,6 +337,7 @@ namespace UAssetGUI
             }
             catch (Exception ex)
             {
+                try { UAGConfig.LogToDisk(ex.ToString(), LogLevel.Error); } catch { }
                 Clipboard.SetText(ex.ToString());
             }
         }

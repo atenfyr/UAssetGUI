@@ -85,6 +85,7 @@ namespace UAssetGUI
                 {
                     UAGUtils.InitDisplayVersion();
                     this.Text = DisplayVersion;
+                    UAGConfig.LogToDisk(DisplayVersion, LogLevel.Info);
 
                     if (Program.DidResetEverythingThisStartup)
                     {
@@ -630,6 +631,8 @@ namespace UAssetGUI
         public DateTime LastLoadTimestamp = DateTime.UtcNow;
         private void LoadFileAtInternal(string filePath, out bool wasFileLocked, FileContainerForm parentContainerForm = null)
         {
+            UAGConfig.LogToDisk("Opening file: " + filePath, LogLevel.Info);
+
             wasFileLocked = false;
 
             dataGridView1.Visible = true;
@@ -672,6 +675,7 @@ namespace UAssetGUI
                             }
                             else
                             {
+                                UAGConfig.LogToDisk(ex.ToString(), LogLevel.Error);
                                 throw;
                             }
                         }
@@ -784,6 +788,8 @@ namespace UAssetGUI
                             // repeat pre-load up to 3 times, or until no more assets are failed to access
                             for (int preloadIter = 0; preloadIter < 3; preloadIter++)
                             {
+                                ParsingMappings.PathsAlreadyProcessedForSchemas.Clear();
+
                                 if (targetAsset.OtherAssetsFailedToAccess != null) targetAsset.OtherAssetsFailedToAccess.Clear();
                                 targetAsset.GameSpecificOverride = UAGConfig.GetOverride();
                                 targetAsset.CustomSerializationFlags |= CustomSerializationFlags.SkipLoadingExports; // skip loading exports for pre-load (significant speed-up)
@@ -961,6 +967,8 @@ namespace UAssetGUI
             }
             catch (Exception ex)
             {
+                UAGConfig.LogToDisk(ex.ToString(), LogLevel.Error);
+
                 string formattedListOfFailedToAccessAssets = null;
                 if (tableEditor?.asset != null && tableEditor.asset.HasUnversionedProperties && (tableEditor.asset.OtherAssetsFailedToAccess?.Count ?? 0) > 0)
                 {

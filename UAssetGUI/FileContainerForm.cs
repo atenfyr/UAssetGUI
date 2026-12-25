@@ -20,22 +20,6 @@ namespace UAssetGUI
         Retoc
     }
 
-    public enum RetocEngineVersion
-    {
-        UE4_25 = EngineVersion.VER_UE4_25,
-        UE4_26 = EngineVersion.VER_UE4_26,
-        UE4_27 = EngineVersion.VER_UE4_27,
-        UE5_0 = EngineVersion.VER_UE5_0,
-        UE5_1 = EngineVersion.VER_UE5_1,
-        UE5_2 = EngineVersion.VER_UE5_2,
-        UE5_3 = EngineVersion.VER_UE5_3,
-        UE5_4 = EngineVersion.VER_UE5_4,
-        UE5_5 = EngineVersion.VER_UE5_5,
-        UE5_6 = EngineVersion.VER_UE5_6,
-        UE5_7 = EngineVersion.VER_UE5_7,
-        UE5_8 = EngineVersion.VER_UE5_8,
-    }
-
     public struct RetocManifest
     {
         [JsonProperty("oplog")]
@@ -529,6 +513,7 @@ namespace UAssetGUI
         public void LoadContainer(string path)
         {
             if (path == null) return;
+            UAGConfig.LogToDisk("Opening container: " + path, LogLevel.Info);
 
             string ext = Path.GetExtension(path);
             switch (ext)
@@ -570,7 +555,7 @@ namespace UAssetGUI
                     }
                     break;
                 case ".utoc":
-                    string engVer = ((RetocEngineVersion)BaseForm.ParsingVersion).ToString();
+                    string engVer = UAGUtils.GetRetocEngineVersion(BaseForm.ParsingVersion);
                     FileContainerForm.SendCommandToRetoc($"{RetocExtraCommands} to-zen --version {engVer} \"{UAGConfig.GetStagingDirectory(path)}\" \"{path}\"", out _, out _);
                     break;
             }
@@ -580,6 +565,7 @@ namespace UAssetGUI
 
         public static bool SendCommandToRetoc(string args, out string outputText, out string errorText, bool displayConsole = false, string workingDirectory = null)
         {
+            UAGConfig.LogToDisk("retoc.exe" + args, LogLevel.Debug);
             outputText = null;
             errorText = null;
 
@@ -606,6 +592,11 @@ namespace UAssetGUI
             process.WaitForExit();
             int errorCode = process.ExitCode;
             process.Close();
+
+            if (errorCode != 0) // failure
+            {
+                UAGConfig.LogToDisk(errorText, LogLevel.Error);
+            }
 
             return errorCode == 0;
         }
@@ -981,7 +972,8 @@ namespace UAssetGUI
                     UAGUtils.OpenDirectory(UAGConfig.ExtractedFolder);
                     break;
                 case InteropType.Retoc:
-                    FileContainerForm.SendCommandToRetoc($"{RetocExtraCommands} to-legacy \"{Path.GetDirectoryName(CurrentContainerPath)}\" \"{UAGConfig.ExtractedFolder}\"", out _, out _, true);
+                    string engVer = UAGUtils.GetRetocEngineVersion(BaseForm.ParsingVersion);
+                    FileContainerForm.SendCommandToRetoc($"{RetocExtraCommands} to-legacy --version {engVer} \"{Path.GetDirectoryName(CurrentContainerPath)}\" \"{UAGConfig.ExtractedFolder}\"", out _, out _, true);
                     UAGUtils.OpenDirectory(UAGConfig.ExtractedFolder);
                     break;
             }
@@ -1242,12 +1234,30 @@ namespace UAssetGUI
 
             RootNodesFlat[currentItem.FullPath.Replace('\\', '/').Replace(Path.DirectorySeparatorChar, '/')] = currentItem;
 
-            // todo, this algorithm needs to be fixed for plugins
-            // Engine/Plugins/Animation/ControlRig/Content/Controls/ControlRigGizmoMaterial.uasset => /ControlRig/Controls/ControlRigGizmoMaterial
             string packageName = Path.ChangeExtension(currentItem.FullPath, null).Replace('\\', '/').Replace(Path.DirectorySeparatorChar, '/').Replace("Engine/Content/", "Engine/");
             packageName = ProjectWithContentPrefixRegex.Replace(packageName, "/Game", 1);
             if (!packageName.StartsWith('/')) packageName = '/' + packageName;
             PackagePathToNode[packageName] = currentItem;
+
+            // for any sub-folder named Content, also add plugin format
+            // Engine/Plugins/Animation/ControlRig/Content/Controls/ControlRigGizmoMaterial.uasset => /ControlRig/Controls/ControlRigGizmoMaterial
+            // there can also just be a normal folder named Content, but an invalid path here is harmless
+            int packageNameFoldersIdxBefore = packageName.IndexOf("/");
+            int packageNameFoldersIdx = packageName.IndexOf("/", packageNameFoldersIdxBefore + 1);
+            while (packageNameFoldersIdxBefore >= 0 && packageNameFoldersIdx >= 0)
+            {
+                int packageNameFoldersIdxNext = packageName.IndexOf("/", packageNameFoldersIdx + 1);
+                if (packageNameFoldersIdxNext < 0) break;
+
+                string contentSubstr = packageName.Substring(packageNameFoldersIdx, packageNameFoldersIdxNext - packageNameFoldersIdx);
+                if (contentSubstr == "/Content")
+                {
+                    string newPackageName = packageName.Substring(packageNameFoldersIdxBefore, packageNameFoldersIdx - packageNameFoldersIdxBefore) + packageName.Substring(packageNameFoldersIdxNext);
+                    PackagePathToNode[newPackageName] = currentItem;
+                }
+                packageNameFoldersIdxBefore = packageNameFoldersIdx;
+                packageNameFoldersIdx = packageNameFoldersIdxNext;
+            }
 
             return currentItem;
         }
@@ -1336,7 +1346,14 @@ namespace UAssetGUI
                 case InteropType.Retoc:
                     string targetPath = FullPath.Substring(Prefix?.Length ?? 0);
                     string origPathPrefix = Path.Combine(FileContainerForm.RetocTempPath, "RetocFiles");
-                    bool retocSuccess = FileContainerForm.SendCommandToRetoc($"{FileContainerForm.RetocExtraCommands ?? string.Empty} to-legacy --filter \"{targetPath}\" \"{Path.GetDirectoryName(ParentForm.CurrentContainerPath)}\" \"{origPathPrefix}\"", out _, out errorText);
+                    string engVer = UAGUtils.GetRetocEngineVersion(ParentForm.BaseForm.ParsingVersion);
+                    if (engVer == null)
+                    {
+                        EngineVersion? parsingVer = ParentForm?.BaseForm?.ParsingVersion;
+                        errorText = "Unsupported engine version for retoc: " + parsingVer?.ToString() ?? string.Empty;
+                        return null;
+                    }
+                    bool retocSuccess = FileContainerForm.SendCommandToRetoc($"{FileContainerForm.RetocExtraCommands ?? string.Empty} to-legacy --version {engVer} --filter \"{targetPath}\" \"{Path.GetDirectoryName(ParentForm.CurrentContainerPath)}\" \"{origPathPrefix}\"", out _, out errorText);
                     if (!retocSuccess) return null;
 
                     string origPath1 = Path.Combine(origPathPrefix, targetPath);

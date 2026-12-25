@@ -77,6 +77,42 @@ namespace UAssetGUI
             }
         }
 
+        public static string GetRetocEngineVersion(EngineVersion parsingVersion)
+        {
+            switch(parsingVersion)
+            {
+                case EngineVersion.VER_UE4_25:
+                    return "UE4_25";
+                case EngineVersion.VER_UE4_26:
+                    return "UE4_26";
+                case EngineVersion.VER_UE4_27:
+                    return "UE4_27";
+                case EngineVersion.VER_UE5_0:
+                    return "UE5_0";
+                case EngineVersion.VER_UE5_1:
+                    return "UE5_1";
+                case EngineVersion.VER_UE5_2:
+                    return "UE5_2";
+                case EngineVersion.VER_UE5_3:
+                    return "UE5_3";
+                case EngineVersion.VER_UE5_4:
+                    return "UE5_4";
+                case EngineVersion.VER_UE5_5:
+                    return "UE5_5";
+                case EngineVersion.VER_UE5_6:
+                    return "UE5_6";
+                case EngineVersion.VER_UE5_7:
+                    return "UE5_7";
+                case EngineVersion.VER_UE5_8:
+                    return "UE5_7"; // retoc currently does not support UE 5.8, so treat as 5.7 for now
+                case EngineVersion.VER_UE5_9:
+                    return "UE5_7"; // retoc currently does not support UE 5.9, so treat as 5.7 for now
+                default:
+                    UAGConfig.LogToDisk("Unsupported engine version for retoc: " + parsingVersion.ToString(), LogLevel.Error);
+                    return null;
+            }
+        }
+
         public static T TryGetElement<T>(this T[] array, int index)
         {
             if (array != null && index < array.Length)

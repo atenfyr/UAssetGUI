@@ -14,6 +14,7 @@ using System.Linq;
 using System.Reflection;
 using System.Reflection.Metadata;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
@@ -86,6 +87,9 @@ namespace UAssetGUI
                     UAGUtils.InitDisplayVersion();
                     this.Text = DisplayVersion;
                     UAGConfig.LogToDisk(DisplayVersion, LogLevel.Info);
+                    UAGConfig.LogToDisk(UAPUtils.DisplayVersion, LogLevel.Info);
+                    UAGConfig.LogToDisk(RuntimeInformation.FrameworkDescription + " on " + RuntimeInformation.OSDescription + " (" + RuntimeInformation.OSArchitecture + ")", LogLevel.Info);
+                    UAGConfig.LogToDisk(string.Empty, LogLevel.Info);
 
                     if (Program.DidResetEverythingThisStartup)
                     {

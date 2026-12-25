@@ -113,7 +113,7 @@ namespace UAssetGUI
         private static readonly Lock _logToDiskLock = new();
         public static void LogToDisk(string text, LogLevel logLevel)
         {
-            if (string.IsNullOrWhiteSpace(text)) return;
+            if (text == null) return;
             lock (_logToDiskLock)
             {
 #if !DEBUG && !DEBUGVERBOSE && !DEBUGTRACING

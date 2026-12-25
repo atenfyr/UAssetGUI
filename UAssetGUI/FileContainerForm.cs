@@ -1405,6 +1405,8 @@ namespace UAssetGUI
             }
             else
             {
+                UAGConfig.LogToDisk("Opening file: " + outputPath, LogLevel.Info);
+
                 bool openSuccess = true;
 
                 try

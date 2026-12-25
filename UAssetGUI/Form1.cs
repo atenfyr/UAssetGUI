@@ -805,6 +805,7 @@ namespace UAssetGUI
                             }
 
                             // reset everything for the real load
+                            ParsingMappings?.PathsAlreadyProcessedForSchemas?.Clear();
                             targetAsset = new UAsset(ParsingVersion);
                             targetAsset.FilePath = filePath;
                             targetAsset.Mappings = ParsingMappings;

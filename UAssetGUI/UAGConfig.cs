@@ -101,6 +101,7 @@ namespace UAssetGUI
         public static string StagingFolder => Path.Combine(ConfigFolder, "Staging");
         public static string ExtractedFolder => Path.Combine(ConfigFolder, "Extracted");
         public static string ScriptsFolder => Path.Combine(ConfigFolder, "Scripts");
+        public static string LogFile => Path.Combine(ConfigFolder, "UAssetGUI.log");
         public static string TempFolder => Path.Combine(Path.GetTempPath(), "UAssetGUI", Environment.ProcessId.ToString());
 
         internal static bool DifferentStagingPerPak = false;
@@ -112,18 +113,17 @@ namespace UAssetGUI
         private static readonly Lock _logToDiskLock = new();
         public static void LogToDisk(string text, LogLevel logLevel)
         {
+            if (string.IsNullOrWhiteSpace(text)) return;
             lock (_logToDiskLock)
             {
 #if !DEBUG && !DEBUGVERBOSE && !DEBUGTRACING
                 if (logLevel == LogLevel.Debug) return;
 #endif
 
-                string outPath = Path.Combine(ConfigFolder, "UAssetGUI.log");
-
                 if (isFirstLog)
                 {
                     string startingText = "[" + DateTime.Now.ToString() + "] [" + LogLevel.Info.ToString().ToUpperInvariant() + "] Hello, world!\n";
-                    File.WriteAllText(outPath, startingText);
+                    File.WriteAllText(LogFile, startingText);
                     fileSize = startingText.Length;
                     isFirstLog = false;
                 }
@@ -131,12 +131,13 @@ namespace UAssetGUI
                 if (fileSize > 1024 * 1024 * 20) // 20 MiB
                 {
                     string startingText = "[" + DateTime.Now.ToString() + "] [" + LogLevel.Warning.ToString().ToUpperInvariant() + "] Log file cleared due to size limit\n";
-                    File.WriteAllText(outPath, startingText);
+                    File.WriteAllText(LogFile, startingText);
                     fileSize = startingText.Length;
                 }
 
-                string logText = "[" + DateTime.Now.ToString() + "] [" + logLevel.ToString().ToUpperInvariant() + "] " + text + "\n";
-                File.AppendAllText(outPath, logText);
+                string logTextPrefix = "[" + DateTime.Now.ToString() + "] [" + logLevel.ToString().ToUpperInvariant() + "] ";
+                string logText = string.Join('\n', text.Trim().Split('\n').Select(x => logTextPrefix + x)) + "\n";
+                File.AppendAllText(LogFile, logText);
                 fileSize += logText.Length;
             }
         }
@@ -270,8 +271,9 @@ namespace UAssetGUI
             {
                 try
                 {
-                    UAGConfig.LogToDisk("Parsing mappings: " + name, LogLevel.Info);
+                    UAGConfig.LogToDisk("Parsing mappings: \"" + name + "\"", LogLevel.Info);
                     mappings = new Usmap(value);
+                    UAGConfig.LogToDisk("\"" + name + "\" has " + (mappings?.Schemas?.Count ?? 0) + " schemas and " + (mappings?.EnumMap?.Count ?? 0) + " enums", LogLevel.Info);
                     return true;
                 }
                 catch (Exception ex)
@@ -516,6 +518,7 @@ namespace UAssetGUI
         {
             if (UAGConfig.Data.Language == code) return false;
             if (!UAGConfig.GetLanguageCodes().Contains(code)) return false;
+            UAGConfig.LogToDisk("Changing language to " + code, LogLevel.Info);
             UAGConfig.Data.Language = code;
             _LocalizedStringsCache = null;
             return true;

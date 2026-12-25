@@ -1081,6 +1081,8 @@ namespace UAssetGUI
 
         private bool ForceSave(string path)
         {
+            UAGConfig.LogToDisk("Saving file: " + path, LogLevel.Info);
+
             if (tableEditor != null && !string.IsNullOrEmpty(currentSavingPath))
             {
                 if (UAGConfig.Data.EnableBak && File.Exists(path)) File.Copy(path, path + ".bak", true);
@@ -1113,6 +1115,7 @@ namespace UAssetGUI
                         }
                         catch (Exception ex)
                         {
+                            UAGConfig.LogToDisk(ex.Message, LogLevel.Error);
                             MessageBox.Show(string.Format(UAGConfig.GetString("Error.FailedToSaveJSONBackup"), ex.Message), DisplayVersion);
                         }
 
@@ -1131,19 +1134,24 @@ namespace UAssetGUI
                         }
                         catch (Exception ex2)
                         {
+                            UAGConfig.LogToDisk(ex2.Message, LogLevel.Error);
                             MessageBox.Show(string.Format(UAGConfig.GetString("Error.FailedToSave"), ex2.Message), DisplayVersion);
                         }
                     }
                     catch (Exception ex)
                     {
+                        UAGConfig.LogToDisk(ex.Message, LogLevel.Error);
                         MessageBox.Show(string.Format(UAGConfig.GetString("Error.FailedToSave"), ex.Message), DisplayVersion);
                     }
                 }
             }
             else
             {
+                UAGConfig.LogToDisk("currentSavingPath is null/empty or tableEditor is null", LogLevel.Error);
                 MessageBox.Show(string.Format(UAGConfig.GetString("Error.FailedToSave"), string.Empty), DisplayVersion);
             }
+
+            UAGConfig.LogToDisk("Save failed", LogLevel.Error);
             return false;
         }
 
@@ -2010,6 +2018,7 @@ namespace UAssetGUI
         private void UpdateComboSpecifyVersion()
         {
             ParsingVersion = versionOptionsValues[comboSpecifyVersion.SelectedIndex];
+            UAGConfig.LogToDisk("Changing engine version to " + ParsingVersion.ToString(), LogLevel.Info);
             UAGConfig.Data.PreferredVersion = versionOptionsKeys[comboSpecifyVersion.SelectedIndex];
             UAGConfig.Save();
         }
@@ -2404,10 +2413,10 @@ namespace UAssetGUI
             UAGUtils.OpenDirectory(UAGConfig.ConfigFolder);
         }
 
-        /*private void mappingsDirToolStripMenuItem_Click(object sender, EventArgs e)
+        private void logToolStripMenuItem_Click(object sender, EventArgs e)
         {
-            UAGUtils.OpenDirectory(UAGConfig.MappingsFolder);
-        }*/
+            UAGUtils.OpenTextFile(UAGConfig.LogFile);
+        }
 
         private string DumpMappings(string searchName, bool recursive, Dictionary<string, string> customAnnotations = null)
         {
@@ -2723,6 +2732,7 @@ namespace UAssetGUI
                 SyntaxTree syntaxTree = SyntaxFactory.ParseSyntaxTree(finalScriptText.ToString(), new CSharpParseOptions(kind: SourceCodeKind.Script, languageVersion: LanguageVersion.Latest));
 
                 // compile
+                UAGConfig.LogToDisk("Compiling script: " + scriptID, LogLevel.Info);
                 var compilation = CSharpCompilation.CreateScriptCompilation(
                     assemblyName: "Script" + customAsmId + "_" + scriptID,
                     syntaxTree,
@@ -2745,6 +2755,7 @@ namespace UAssetGUI
                     {
                         errorText += exception.ToString() + "\n";
                     }
+                    UAGConfig.LogToDisk(errorText, LogLevel.Error);
                     throw new ArgumentException(errorText);
                 }
 
@@ -2764,6 +2775,7 @@ namespace UAssetGUI
                 compiledScripts[scriptID] = entryPointDelegate;
             }
 
+            UAGConfig.LogToDisk("Executing script: " + scriptID, LogLevel.Info);
             return entryPointDelegate.Invoke([new RoslynGlobals() { Interface = new ScriptInterfaceWrapper(this) }, null]);
         }
 
@@ -2802,6 +2814,7 @@ namespace UAssetGUI
 
                     UAGUtils.InvokeUI(() =>
                     {
+                        UAGConfig.LogToDisk(errText, LogLevel.Error);
                         MessageBox.Show(string.Format(UAGConfig.GetString("Error.ScriptRuntimeException"), errText), DisplayVersion);
                         UAGConfig.RefreshAllScriptIDs();
                     });
@@ -2812,6 +2825,7 @@ namespace UAssetGUI
 
                     UAGUtils.InvokeUI(() =>
                     {
+                        UAGConfig.LogToDisk(errText, LogLevel.Error);
                         MessageBox.Show(string.Format(UAGConfig.GetString("Error.FailedToExecuteScript"), errText), DisplayVersion);
                         UAGConfig.RefreshAllScriptIDs();
                     });

@@ -79,7 +79,7 @@ namespace UAssetGUI
 
         public static string GetRetocEngineVersion(EngineVersion parsingVersion)
         {
-            switch(parsingVersion)
+            switch (parsingVersion)
             {
                 case EngineVersion.VER_UE4_25:
                     return "UE4_25";
@@ -349,6 +349,27 @@ namespace UAssetGUI
                 UseShellExecute = true,
                 Verb = "open"
             });
+        }
+
+        public static void OpenTextFile(string path)
+        {
+            try
+            {
+                Process.Start(new ProcessStartInfo
+                {
+                    FileName = path,
+                    UseShellExecute = true
+                });
+            }
+            catch (Win32Exception)
+            {
+                Process.Start(new ProcessStartInfo
+                {
+                    FileName = "notepad.exe",
+                    Arguments = $"\"{path}\"",
+                    UseShellExecute = true
+                });
+            }
         }
 
         private static Control internalForm;

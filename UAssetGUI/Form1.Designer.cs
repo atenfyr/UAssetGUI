@@ -58,6 +58,7 @@ namespace UAssetGUI
             listValidPropertiesToolStripMenuItem = new ToolStripMenuItem();
             helpToolStripMenuItem = new ToolStripMenuItem();
             configDirToolStripMenuItem = new ToolStripMenuItem();
+            logToolStripMenuItem = new ToolStripMenuItem();
             issuesToolStripMenuItem = new ToolStripMenuItem();
             githubToolStripMenuItem = new ToolStripMenuItem();
             apiLinkToolStripMenuItem1 = new ToolStripMenuItem();
@@ -265,7 +266,7 @@ namespace UAssetGUI
             // 
             // helpToolStripMenuItem
             // 
-            helpToolStripMenuItem.DropDownItems.AddRange(new ToolStripItem[] { configDirToolStripMenuItem, issuesToolStripMenuItem, githubToolStripMenuItem, apiLinkToolStripMenuItem1 });
+            helpToolStripMenuItem.DropDownItems.AddRange(new ToolStripItem[] { configDirToolStripMenuItem, logToolStripMenuItem, issuesToolStripMenuItem, githubToolStripMenuItem, apiLinkToolStripMenuItem1 });
             helpToolStripMenuItem.Name = "helpToolStripMenuItem";
             helpToolStripMenuItem.Size = new System.Drawing.Size(44, 20);
             helpToolStripMenuItem.Text = "Help";
@@ -276,6 +277,13 @@ namespace UAssetGUI
             configDirToolStripMenuItem.Size = new System.Drawing.Size(199, 22);
             configDirToolStripMenuItem.Text = "Open config directory...";
             configDirToolStripMenuItem.Click += configDirToolStripMenuItem_Click;
+            // 
+            // logToolStripMenuItem
+            // 
+            logToolStripMenuItem.Name = "logToolStripMenuItem";
+            logToolStripMenuItem.Size = new System.Drawing.Size(199, 22);
+            logToolStripMenuItem.Text = "Open log...";
+            logToolStripMenuItem.Click += logToolStripMenuItem_Click;
             // 
             // issuesToolStripMenuItem
             // 
@@ -514,6 +522,7 @@ namespace UAssetGUI
         private ToolStripMenuItem replaceAllReferencesToolStripMenuItem;
         public ContextMenuStrip nameMapContext;
         private ToolStripMenuItem issuesToolStripMenuItem;
+        private ToolStripMenuItem logToolStripMenuItem;
         private ToolStripMenuItem configDirToolStripMenuItem;
         private ToolStripMenuItem mapStructTypeOverridesToolStripMenuItem;
         public ComboBox comboSpecifyVersion;

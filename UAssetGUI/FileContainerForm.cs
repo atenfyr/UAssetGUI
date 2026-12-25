@@ -62,7 +62,7 @@ namespace UAssetGUI
         public string CurrentContainerPath;
         public IDictionary<TreeView, bool> FlatViewEnabled = new Dictionary<TreeView, bool>();
         public IDictionary<TreeView, string> Filter = new Dictionary<TreeView, string>();
-        public PakVersion Version = PakVersion.V4;
+        public PakVersion Version = PakVersion.V3;
         public InteropType InteropType = InteropType.Pak;
         public string MountPoint = "../../../";
         public static string RetocExtraCommands
@@ -273,7 +273,7 @@ namespace UAssetGUI
 
         private void RefreshTreeViewInner(TreeView treeView, bool flatView)
         {
-            if (treeView == null || !DirectoryTreeMap.ContainsKey(treeView)) return;
+            if (treeView == null) return;
 
             treeView.SuspendLayout();
 
@@ -371,6 +371,7 @@ namespace UAssetGUI
 
         public void UnloadContainer()
         {
+            UAGConfig.LogToDisk("Unloading container", LogLevel.Info);
             CurrentContainerPath = null;
             DirectoryTreeMap[loadTreeView] = null;
             Version = PakVersion.V4;
@@ -418,9 +419,14 @@ namespace UAssetGUI
 
                 this.Text = BaseForm.DisplayVersion + " - " + CurrentContainerPath;
                 SelectedTreeView = loadTreeView;
+
+                UAGConfig.LogToDisk("Container has " + allFiles.Length + " files", LogLevel.Info);
+                UAGConfig.LogToDisk("Version: " + Version, LogLevel.Info);
+                UAGConfig.LogToDisk("MountPoint: " + MountPoint, LogLevel.Info);
             }
             catch (Exception ex)
             {
+                UAGConfig.LogToDisk(ex.Message, LogLevel.Error);
                 MessageBox.Show(string.Format(UAGConfig.GetString("Error.Generic"), ex.Message), BaseForm.DisplayVersion);
 
                 UnloadContainer();
@@ -444,6 +450,7 @@ namespace UAssetGUI
             {
                 UAGUtils.InvokeUI(() =>
                 {
+                    UAGConfig.LogToDisk(ex.Message + "\n" + ex.StackTrace, LogLevel.Error);
                     MessageBox.Show(string.Format(UAGConfig.GetString("FileContainerForm.Error.LaunchRetoc"), ex.Message + "\n" + ex.StackTrace), BaseForm.DisplayVersion);
                 });
                 return;
@@ -453,10 +460,13 @@ namespace UAssetGUI
             {
                 UAGUtils.InvokeUI(() =>
                 {
+                    UAGConfig.LogToDisk(outputText + "\n" + errorText, LogLevel.Error);
                     MessageBox.Show(string.Format(UAGConfig.GetString("FileContainerForm.Error.LaunchRetoc"), outputText + "\n" + errorText), BaseForm.DisplayVersion);
                 });
                 return;
             }
+
+            UAGConfig.LogToDisk(outputText, LogLevel.Info);
 
             try
             {
@@ -498,6 +508,8 @@ namespace UAssetGUI
 
                 this.Text = BaseForm.DisplayVersion + " - " + CurrentContainerPath;
                 SelectedTreeView = loadTreeView;
+
+                UAGConfig.LogToDisk("Container has " + allFiles.Length + " files", LogLevel.Info);
             }
             catch (Exception ex)
             {
@@ -536,12 +548,17 @@ namespace UAssetGUI
         public bool SaveContainer(string path)
         {
             if (path == null) return false;
+            UAGConfig.LogToDisk("Saving container: " + path, LogLevel.Info);
             string[] stagingFiles = UAGConfig.GetStagingFiles(this.CurrentContainerPath, out string[] fixedPathsOnDisk);
             if (stagingFiles == null || fixedPathsOnDisk == null || stagingFiles.Length != fixedPathsOnDisk.Length) return false;
 
             switch (Path.GetExtension(path))
             {
                 case ".pak":
+                    UAGConfig.LogToDisk("Container has " + stagingFiles.Length + " files", LogLevel.Info);
+                    UAGConfig.LogToDisk("Version: " + Version, LogLevel.Info);
+                    UAGConfig.LogToDisk("MountPoint: " + MountPoint, LogLevel.Info);
+
                     using (FileStream stream = new FileStream(path, FileMode.Create))
                     {
                         var pakWriter = new PakBuilder().Writer(stream, Version, MountPoint);
@@ -556,6 +573,7 @@ namespace UAssetGUI
                     break;
                 case ".utoc":
                     string engVer = UAGUtils.GetRetocEngineVersion(BaseForm.ParsingVersion);
+                    UAGConfig.LogToDisk("Version: " + engVer, LogLevel.Info);
                     FileContainerForm.SendCommandToRetoc($"{RetocExtraCommands} to-zen --version {engVer} \"{UAGConfig.GetStagingDirectory(path)}\" \"{path}\"", out _, out _);
                     break;
             }
@@ -565,7 +583,7 @@ namespace UAssetGUI
 
         public static bool SendCommandToRetoc(string args, out string outputText, out string errorText, bool displayConsole = false, string workingDirectory = null)
         {
-            UAGConfig.LogToDisk("retoc.exe" + args, LogLevel.Debug);
+            //UAGConfig.LogToDisk("retoc.exe" + args, LogLevel.Debug);
             outputText = null;
             errorText = null;
 
@@ -1276,6 +1294,7 @@ namespace UAssetGUI
 
         public string SaveFileToTemp(InteropType interopType, out string errorText, string outputPathDirectory = null, FileStream stream2 = null, PakReader reader2 = null)
         {
+            UAGConfig.LogToDisk("Saving file to temp: " + FullPath, LogLevel.Info);
             outputPathDirectory = outputPathDirectory ?? Path.Combine(FileContainerForm.ReadOnlyTempPath, Path.GetFileNameWithoutExtension(ParentForm.CurrentContainerPath));
 
             string outputPath1 = Path.Combine(outputPathDirectory, FullPath.Replace('/', Path.DirectorySeparatorChar));
@@ -1397,7 +1416,7 @@ namespace UAssetGUI
                 }
                 catch (Win32Exception)
                 {
-                    if (ext == ".json" || ext == ".txt" || ext == ".md" || ext == "")
+                    if (ext == ".json" || ext == ".txt" || ext == ".md" || ext == ".log" || ext == "")
                     {
                         try
                         {

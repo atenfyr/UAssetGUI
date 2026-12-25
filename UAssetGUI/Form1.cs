@@ -788,7 +788,7 @@ namespace UAssetGUI
                             // repeat pre-load up to 3 times, or until no more assets are failed to access
                             for (int preloadIter = 0; preloadIter < 3; preloadIter++)
                             {
-                                ParsingMappings.PathsAlreadyProcessedForSchemas.Clear();
+                                ParsingMappings?.PathsAlreadyProcessedForSchemas?.Clear();
 
                                 if (targetAsset.OtherAssetsFailedToAccess != null) targetAsset.OtherAssetsFailedToAccess.Clear();
                                 targetAsset.GameSpecificOverride = UAGConfig.GetOverride();
